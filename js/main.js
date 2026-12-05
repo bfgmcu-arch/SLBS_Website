@@ -27,6 +27,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 closeMenu();
             }
         });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 980 && navMenu.classList.contains('active')) {
+                closeMenu();
+            }
+        });
     }
 
     /* FAQ Accordion */
@@ -200,7 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     });
                 },
-                { threshold: 0.02 }
+                { threshold: 0 }
             );
             belowFold.forEach((el) => observer.observe(el));
         }
