@@ -211,4 +211,74 @@ document.addEventListener('DOMContentLoaded', () => {
             belowFold.forEach((el) => observer.observe(el));
         }
     }
+
+    /* Auto-play demo videos when visible in viewport, pause when out of view */
+    const autoVideos = document.querySelectorAll('video[data-autoplay-in-view]');
+    autoVideos.forEach((video) => {
+        let isInView = false;
+        let userPaused = false;
+        let programmaticPause = false;
+
+        const playSafely = () => {
+            if (!video.paused) return;
+            const promise = video.play();
+            if (promise && typeof promise.catch === 'function') {
+                promise.catch(() => {});
+            }
+        };
+
+        const pauseSafely = () => {
+            if (video.paused) return;
+            programmaticPause = true;
+            video.pause();
+            requestAnimationFrame(() => {
+                programmaticPause = false;
+            });
+        };
+
+        video.addEventListener('pause', () => {
+            if (!programmaticPause && isInView && !document.hidden) {
+                userPaused = true;
+            }
+        });
+
+        video.addEventListener('play', () => {
+            userPaused = false;
+        });
+
+        if ('IntersectionObserver' in window) {
+            const videoObserver = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        if (!entry.isIntersecting) {
+                            isInView = false;
+                            userPaused = false;
+                            pauseSafely();
+                            return;
+                        }
+
+                        isInView = entry.intersectionRatio >= 0.25;
+                        if (isInView && !document.hidden && !userPaused) {
+                            playSafely();
+                        } else if (!isInView) {
+                            pauseSafely();
+                        }
+                    });
+                },
+                { threshold: [0, 0.25] }
+            );
+            videoObserver.observe(video);
+        } else {
+            isInView = true;
+            playSafely();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                pauseSafely();
+            } else if (isInView && !userPaused) {
+                playSafely();
+            }
+        });
+    });
 });
