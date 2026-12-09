@@ -96,41 +96,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             feedback.classList.remove('visible', 'error');
 
-            const fieldValues = Array.from(form.elements)
-                .filter((el) => el.id && el.name && el.type !== 'hidden' && el.name !== '_honey')
-                .map((el) => [el.id, el.value]);
-
-            const payload = new URLSearchParams(buildPayload());
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-            let settled = false;
-            let showedOptimistic = false;
-
-            const showSuccess = () => {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = originalBtnText;
-                }
-                form.reset();
-                feedback.innerHTML = successHtml;
-                feedback.classList.remove('error');
-                feedback.classList.add('visible');
-            };
-
-            const fastFeedbackTimer = setTimeout(() => {
-                if (settled) return;
-                showedOptimistic = true;
-                showSuccess();
-            }, 900);
+            const timeoutId = setTimeout(() => controller.abort(), 45000);
 
             try {
                 const response = await fetch('https://formsubmit.co/ajax/studentledbusinesssolutions@gmail.com', {
                     method: 'POST',
                     headers: {
+                        'Content-Type': 'application/json',
                         Accept: 'application/json',
                     },
-                    body: payload,
+                    body: JSON.stringify(buildPayload()),
                     keepalive: true,
                     signal: controller.signal,
                 });
@@ -140,21 +116,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error(result.message || 'Submission failed');
                 }
 
-                settled = true;
-                clearTimeout(fastFeedbackTimer);
-                if (!showedOptimistic) {
-                    showSuccess();
-                }
-            } catch {
-                settled = true;
-                clearTimeout(fastFeedbackTimer);
-                if (showedOptimistic) {
-                    fieldValues.forEach(([id, val]) => {
-                        const el = document.getElementById(id);
-                        if (el) el.value = val;
-                    });
-                }
-                feedback.innerHTML = 'We could not send your request right now. Please try again in a moment, or reach us directly at <a href="mailto:studentledbusinesssolutions@gmail.com">studentledbusinesssolutions@gmail.com</a>.';
+                form.reset();
+                feedback.innerHTML = successHtml;
+                feedback.classList.remove('error');
+                feedback.classList.add('visible');
+            } catch (err) {
+                const serverMsg = err && err.message && err.message !== 'Submission failed' && err.name !== 'AbortError'
+                    ? ` (${err.message})`
+                    : '';
+                feedback.innerHTML = `We could not send your request right now${serverMsg}. Please try again in a moment, or reach us directly at <a href="mailto:studentledbusinesssolutions@gmail.com">studentledbusinesssolutions@gmail.com</a>.`;
                 feedback.classList.add('visible', 'error');
             } finally {
                 clearTimeout(timeoutId);
