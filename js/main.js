@@ -67,7 +67,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    /* Direct Notification Forms (No email client needed) */
+    /* Direct Notification Forms (Google Apps Script -> Gmail) */
+    const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzRrXZ-ii73n4T1Nw6HLSUw9vsM7c_zflT6qRwKb9JUHkUb1zqwMvuTI9bBtqigGvv_/exec';
+
     const attachNotificationForm = ({ formId, feedbackId, submitBtnId, buildPayload, successHtml }) => {
         const form = document.getElementById(formId);
         const feedback = document.getElementById(feedbackId);
@@ -97,34 +99,34 @@ document.addEventListener('DOMContentLoaded', () => {
             feedback.classList.remove('visible', 'error');
 
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 45000);
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
 
             try {
-                const response = await fetch('https://formsubmit.co/ajax/studentledbusinesssolutions@gmail.com', {
+                const payload = buildPayload();
+                if (honey) payload._honey = honey.value.trim();
+
+                const response = await fetch(FORM_ENDPOINT, {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
+                        'Content-Type': 'text/plain;charset=utf-8',
                     },
-                    body: JSON.stringify(buildPayload()),
+                    body: JSON.stringify(payload),
+                    redirect: 'follow',
                     keepalive: true,
                     signal: controller.signal,
                 });
 
                 const result = await response.json().catch(() => ({}));
-                if (!response.ok || result.success === false || result.success === 'false') {
-                    throw new Error(result.message || 'Submission failed');
+                if (!response.ok || result.ok !== true) {
+                    throw new Error(result.error || 'Submission failed');
                 }
 
                 form.reset();
                 feedback.innerHTML = successHtml;
                 feedback.classList.remove('error');
                 feedback.classList.add('visible');
-            } catch (err) {
-                const serverMsg = err && err.message && err.message !== 'Submission failed' && err.name !== 'AbortError'
-                    ? ` (${err.message})`
-                    : '';
-                feedback.innerHTML = `We could not send your request right now${serverMsg}. Please try again in a moment, or reach us directly at <a href="mailto:studentledbusinesssolutions@gmail.com">studentledbusinesssolutions@gmail.com</a>.`;
+            } catch {
+                feedback.innerHTML = 'We could not send your request right now. Please try again in a moment, or reach us directly at <a href="mailto:studentledbusinesssolutions@gmail.com">studentledbusinesssolutions@gmail.com</a>.';
                 feedback.classList.add('visible', 'error');
             } finally {
                 clearTimeout(timeoutId);
@@ -148,8 +150,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const message = document.getElementById('contact-message')?.value.trim() || '';
             return {
                 _subject: `Setup Request: ${service}${business ? ` (${business})` : ''}`,
-                _template: 'table',
-                _captcha: 'false',
                 Name: name,
                 Business: business || 'Not specified',
                 'Contact Info': contactInfo,
@@ -172,8 +172,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const message = document.getElementById('volunteer-message')?.value.trim() || '';
             return {
                 _subject: `Volunteer Interest: ${role} (${name || 'New Volunteer'})`,
-                _template: 'table',
-                _captcha: 'false',
                 Name: name,
                 'School / Background': background || 'Not specified',
                 'Contact Info': contactInfo,
